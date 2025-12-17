@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>利率补贴计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .calculator-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            color: #2d3748;
+            font-size: 22px;
+            margin-bottom: 25px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.1);
+        }
+
+        /* 禁用输入框样式调整 */
+        input[disabled] {
+            background-color: #f7fafc;
+            color: #2d3748;
+            cursor: not-allowed;
+        }
+
+        .calculate-btn {
+            width: 100%;
+            padding: 14px;
+            background-color: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .calculate-btn:hover {
+            background-color: #3182ce;
+        }
+
+        .calculate-btn:active {
+            background-color: #2b6cb0;
+        }
+
+        .result-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+            display: none;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f7fafc;
+        }
+
+        .result-label {
+            color: #4a5568;
+            font-size: 15px;
+        }
+
+        .result-value {
+            color: #2d3748;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .highlight {
+            color: #4299e1;
+            font-size: 18px;
+        }
+
+        .hint-text {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 4px;
+        }
+
+        /* 存款类型提示样式 */
+        .deposit-type-hint {
+            font-size: 13px;
+            color: #2c7a7b;
+            margin-top: 6px;
+            padding: 4px 8px;
+            background-color: #e6fffa;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .calculator-container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <h1>利率补贴计算器</h1>
+        
+        <div class="input-group">
+            <label for="depositAmount">存入金额（元）</label>
+            <input type="number" id="depositAmount" placeholder="例如：100000（10万元）/200000（20万元）" min="0" step="0.01" oninput="updateDepositOptions()">
+            <span class="hint-text">20万元及以上为大额存单，利率更高；20万元以下为普通存款</span>
+            <!-- 存款类型提示 -->
+            <div id="depositTypeHint" class="deposit-type-hint" style="display: none;"></div>
+        </div>
+
+        <div class="input-group">
+            <label for="basicRate">基础年利率（%）</label>
+            <input type="number" id="basicRate" placeholder="根据存款金额和期限自动显示" min="0" max="100" step="0.01" disabled>
+        </div>
+
+        <div class="input-group">
+            <label for="subsidyPerWan">补贴金额（元）</label>
+            <input type="number" id="subsidyPerWan" placeholder="0" min="0" step="0.01">
+            <span class="hint-text"></span>
+        </div>
+
+        <div class="input-group">
+            <label for="depositTerm">存款期限</label>
+            <select id="depositTerm" onchange="updateDepositOptions()">
+                <option value="1">1个月</option>
+                <option value="3">3个月</option>
+                <option value="6">6个月</option>
+                <option value="12" selected>1年</option>
+                <option value="24">2年</option>
+                <option value="36">3年</option>
+            </select>
+        </div>
+
+        <button class="calculate-btn" onclick="calculateInterest()">计算补贴后利率及收益</button>
+
+        <div class="result-section" id="resultSection">
+            <div class="result-item">
+                <span class="result-label">存款类型：</span>
+                <span class="result-value" id="depositTypeText"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">存款期限：</span>
+                <span class="result-value" id="termText"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">期限内基础利息：</span>
+                <span class="result-value" id="basicInterest"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">固定补贴金额：</span>
+                <span class="result-value" id="subsidyInterest"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">期限内总收益：</span>
+                <span class="result-value" id="totalInterest"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">补贴后实际年利率：</span>
+                <span class="result-value highlight" id="actualRate"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 期限文本映射（用于显示）
+        const termTextMap = {
+            1: '1个月(仅有大额存单)',
+            3: '3个月',
+            6: '6个月',
+            12: '1年',
+            24: '2年',
+            36: '3年',
+        };
+
+        // 普通存款利率（20万以下）
+        const normalRateMap = {
+            1: 0.90,  //1个月（实际普通存款不会显示此选项）
+            3: 0.8,    // 3个月 
+            6: 1.0,    // 6个月
+            12: 1.1,   // 1年
+            24: 1.2,   // 2年
+            36: 1.55,   // 3年
+        };
+
+        // 大额存单利率（20万及以上）
+        const largeRateMap = {
+            1: 0.90,    // 1个月
+            3: 0.90,    // 3个月
+            6: 1.10,    // 6个月
+            12: 1.20,   // 1年
+            24: 1.20,   // 2年
+            36: 1.55,   // 3年
+        };
+
+        // 页面加载时初始化
+        window.onload = function() {
+            updateDepositOptions();
+        }
+
+        // 更新存款选项（隐藏/显示1个月选项 + 设置利率）
+        function updateDepositOptions() {
+            const depositAmount = parseFloat(document.getElementById('depositAmount').value) || 0;
+            const termSelect = document.getElementById('depositTerm');
+            const oneMonthOption = termSelect.querySelector('option[value="1"]');
+            const basicRateInput = document.getElementById('basicRate');
+            const depositTypeHint = document.getElementById('depositTypeHint');
+            
+            // 判断存款类型
+            let isLargeDeposit = depositAmount >= 200000;
+            let depositType = '';
+            let currentRate = 0;
+
+            // 处理1个月选项的显示/隐藏
+            if (isLargeDeposit) {
+                // 大额存单：显示1个月选项
+                oneMonthOption.style.display = 'block';
+                depositType = '大额存单';
+                currentRate = largeRateMap[termSelect.value];
+                depositTypeHint.textContent = `当前为${depositType}，执行大额存单利率`;
+            } else if (depositAmount > 0) {
+                // 普通存款：隐藏1个月选项
+                oneMonthOption.style.display = 'none';
+                // 如果当前选中的是1个月，自动切换到3个月
+                if (termSelect.value === '1') {
+                    termSelect.value = '3';
+                }
+                depositType = '普通存款';
+                currentRate = normalRateMap[termSelect.value];
+                depositTypeHint.textContent = `当前为${depositType}，执行普通存款利率`;
+            } else {
+                // 金额为0时：默认显示所有选项（但提示隐藏）
+                oneMonthOption.style.display = 'block';
+                depositType = '';
+                currentRate = 0;
+                depositTypeHint.style.display = 'none';
+            }
+
+            // 设置利率值
+            basicRateInput.value = currentRate;
+            
+            // 显示存款类型提示（金额大于0时）
+            if (depositAmount > 0) {
+                depositTypeHint.style.display = 'inline-block';
+            }
+        }
+
+        function calculateInterest() {
+            // 获取输入值
+            const depositAmount = parseFloat(document.getElementById('depositAmount').value) || 0;
+            const basicRate = parseFloat(document.getElementById('basicRate').value) || 0;
+            const subsidyPerWan = parseFloat(document.getElementById('subsidyPerWan').value) || 0;
+            const termMonths = parseInt(document.getElementById('depositTerm').value); // 期限（月）
+            const termYears = termMonths / 12; // 换算成年数
+
+            // 输入验证
+            if (depositAmount <= 0) {
+                alert('请输入有效的存款金额（大于0）');
+                return;
+            }
+            if (basicRate < 0 || basicRate > 100) {
+                alert('基础年利率超出合理范围');
+                return;
+            }
+
+            // 判断存款类型
+            let depositType = depositAmount >= 200000 ? '大额存单' : '普通存款';
+
+            // 核心计算逻辑（补贴金额固定，不随期限变化）
+            // 1. 期限内基础利息 = 本金 × 基础年利率 × 存期（年）
+            const basicInterest = depositAmount * (basicRate / 100) * termYears;
+
+            // 2. 固定补贴金额 = （本金/10000）× 每万元固定补贴（不乘期限）
+            const subsidyInterest = (depositAmount / 10000) * subsidyPerWan;
+
+            // 3. 期限内总收益 = 基础利息 + 固定补贴金额
+            const totalInterest = basicInterest + subsidyInterest;
+
+            // 4. 补贴后实际年利率 = （总收益 / 本金 / 存期）× 100（年化口径，方便对比）
+            const actualRate = (totalInterest / depositAmount / termYears) * 100;
+
+            // 格式化数值（保留2位小数）
+            const formatNumber = (num) => num.toFixed(2);
+
+            // 填充结果
+            document.getElementById('depositTypeText').textContent = depositType;
+            document.getElementById('termText').textContent = termTextMap[termMonths];
+            document.getElementById('basicInterest').textContent = `${formatNumber(basicInterest)} 元`;
+            document.getElementById('subsidyInterest').textContent = `${formatNumber(subsidyInterest)} 元`;
+            document.getElementById('totalInterest').textContent = `${formatNumber(totalInterest)} 元`;
+            document.getElementById('actualRate').textContent = `${formatNumber(actualRate)} %`;
+
+            // 显示结果区域
+            document.getElementById('resultSection').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
